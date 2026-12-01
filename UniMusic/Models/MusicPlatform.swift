@@ -54,12 +54,47 @@ enum MusicPlatform: String, CaseIterable, Identifiable, Codable, Hashable {
         }
     }
 
-    var supportsCustomAPI: Bool {
+    var supportsEmbeddedWebPlayer: Bool {
         switch self {
         case .netease, .qq, .kugou:
             return true
         case .appleMusic, .spotify, .local:
             return false
+        }
+    }
+
+    var officialHomeURL: URL? {
+        switch self {
+        case .netease:
+            return URL(string: "https://music.163.com/m/")
+        case .qq:
+            return URL(string: "https://y.qq.com/")
+        case .kugou:
+            return URL(string: "https://m.kugou.com/")
+        case .spotify:
+            return URL(string: "https://open.spotify.com/")
+        case .appleMusic:
+            return URL(string: "https://music.apple.com/")
+        case .local:
+            return nil
+        }
+    }
+
+    func officialSearchURL(query: String) -> URL? {
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        switch self {
+        case .netease:
+            return URL(string: "https://music.163.com/m/#/search?s=\(encoded)")
+        case .qq:
+            return URL(string: "https://y.qq.com/n/ryqq/search?w=\(encoded)")
+        case .kugou:
+            return URL(string: "https://m.kugou.com/search/index?keyword=\(encoded)")
+        case .spotify:
+            return URL(string: "https://open.spotify.com/search/\(encoded)")
+        case .appleMusic:
+            return URL(string: "https://music.apple.com/search?term=\(encoded)")
+        case .local:
+            return nil
         }
     }
 }

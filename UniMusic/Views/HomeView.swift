@@ -9,11 +9,12 @@ struct HomeView: View {
     @State private var searchText: String = ""
     @State private var selectedPlatformFilter: SearchPlatformFilter = .all
     @State private var isSearchActive: Bool = false
+    @State private var activeWebRequest: WebPlayerRequest?
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Top Search Bar + Platform Selector
+                // Top Liquid Glass Search Bar + Platform Selector
                 VStack(spacing: 10) {
                     HStack(spacing: 10) {
                         HStack(spacing: 8) {
@@ -44,26 +45,31 @@ struct HomeView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(Color(.secondarySystemBackground))
-                        .cornerRadius(12)
+                        .liquidGlassCapsule(interactive: false)
 
                         if isSearchActive {
                             Button("搜索") {
                                 triggerSearch()
                             }
+                            .font(.subheadline)
                             .fontWeight(.semibold)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .liquidGlassCapsule(interactive: true, tint: .accentColor)
                         }
                     }
 
-                    // Platform selector chips for searching specific platforms
+                    // Platform selector chips
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(SearchPlatformFilter.allOptions) { option in
                                 let isSelected = selectedPlatformFilter == option
                                 Button {
-                                    selectedPlatformFilter = option
+                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
+                                        selectedPlatformFilter = option
+                                    }
                                     if isSearchActive {
                                         triggerSearch()
                                     }
@@ -75,27 +81,31 @@ struct HomeView: View {
                                         }
                                         Text(option.title)
                                             .font(.caption)
-                                            .fontWeight(isSelected ? .semibold : .regular)
+                                            .fontWeight(isSelected ? .semibold : .medium)
                                     }
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(isSelected ? chipColor(for: option) : Color(.secondarySystemBackground))
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 7)
                                     .foregroundColor(isSelected ? .white : .primary)
-                                    .cornerRadius(16)
+                                    .background {
+                                        if isSelected {
+                                            Capsule().fill(chipColor(for: option).gradient)
+                                        }
+                                    }
+                                    .liquidGlassCapsule(
+                                        interactive: true,
+                                        tint: isSelected ? chipColor(for: option) : nil
+                                    )
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
+                        .padding(.vertical, 2)
                     }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 10)
-                .background(Color(.systemBackground))
 
-                Divider()
-
-                // Main Scrollable Content: either Search Results or Platform Recommended Playlists
                 if isSearchActive {
                     searchResultsView
                 } else {
@@ -118,44 +128,110 @@ struct HomeView: View {
                     }
                 }
             }
+            .sheet(item: $activeWebRequest) { req in
+                PlatformWebPlayerSheet(request: req)
+            }
         }
     }
 
     private var searchResultsView: some View {
-        Group {
-            if aggregator.isSearching {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在 \(selectedPlatformFilter.title) 搜索...")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if aggregator.searchResults.isEmpty {
-                VStack(spacing: 10) {
-                    Image(systemName: "music.note.list")
-                        .font(.system(size: 40))
-                        .foregroundColor(.secondary)
-                    Text("点击键盘搜索或切换上方平台查看结果")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                List(aggregator.searchResults) { track in
-                    Button {
-                        playerManager.play(
-                            track: track,
-                            in: aggregator.searchResults,
-                            accountStore: accountStore
-                        )
-                    } label: {
-                        TrackRowView(track: track)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                // Direct Official Web Search Buttons for Online Platforms
+                let webTargets: [MusicPlatform] = {
+                    switch selectedPlatformFilter {
+                    case .all:
+                        return [.netease, .qq, .kugou, .spotify, .appleMusic]
+                    case .platform(let p):
+                        return p == .local ? [] : [p]
                     }
-                    .buttonStyle(.plain)
+                }()
+
+                if !webTargets.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("在官方网页版直接搜索并播放")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 16)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 10) {
+                                ForEach(webTargets) { platform in
+                                    Button {
+                                        if let url = platform.officialSearchURL(query: searchText) {
+                                            activeWebRequest = WebPlayerRequest(
+                                                platform: platform,
+                                                initialURL: url,
+                                                title: "\(platform.displayName) · 搜索"
+                                            )
+                                        }
+                                    } label: {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: platform.iconName)
+                                                .foregroundColor(platform.brandColor)
+                                            Text("在\(platform.displayName)搜「\(searchText)」")
+                                                .font(.caption)
+                                                .fontWeight(.semibold)
+                                                .lineLimit(1)
+                                            Image(systemName: "arrow.up.right")
+                                                .font(.caption2)
+                                                .foregroundColor(.secondary)
+                                        }
+                                        .padding(.horizontal, 14)
+                                        .padding(.vertical, 10)
+                                        .liquidGlassCapsule(interactive: true, tint: platform.brandColor)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                    }
                 }
-                .listStyle(.plain)
+
+                // Native API & Local Search Results
+                if aggregator.isSearching {
+                    HStack {
+                        Spacer()
+                        ProgressView("正在搜索...")
+                        Spacer()
+                    }
+                    .padding(.top, 24)
+                } else if !aggregator.searchResults.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("原生可直连结果（本地 / 已授权 API）")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.horizontal, 16)
+
+                        LazyVStack(spacing: 8) {
+                            ForEach(aggregator.searchResults) { track in
+                                Button {
+                                    playerManager.play(
+                                        track: track,
+                                        in: aggregator.searchResults,
+                                        accountStore: accountStore
+                                    )
+                                } label: {
+                                    TrackRowView(track: track)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .liquidGlassRoundedRect(cornerRadius: 16, interactive: true)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                } else {
+                    Text("本地与已授权 API 暂无匹配结果，可直接点上方胶囊进入对应平台官方网页搜歌播放。")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                }
             }
+            .padding(.vertical, 12)
         }
     }
 
@@ -181,15 +257,26 @@ struct HomeView: View {
                                 Text("\(platform.fullName) · 推荐歌单")
                                     .font(.headline)
                                 Spacer()
-                                if platform != .local {
-                                    let connected = accountStore.account(for: platform).isConnected
-                                    Text(connected ? "已同步" : "示例")
+                                if let webURL = platform.officialHomeURL {
+                                    Button {
+                                        activeWebRequest = WebPlayerRequest(
+                                            platform: platform,
+                                            initialURL: webURL,
+                                            title: platform.fullName
+                                        )
+                                    } label: {
+                                        HStack(spacing: 4) {
+                                            Text("进入网页版")
+                                            Image(systemName: "chevron.right")
+                                        }
                                         .font(.caption2)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(connected ? platform.brandColor.opacity(0.15) : Color(.secondarySystemBackground))
-                                        .foregroundColor(connected ? platform.brandColor : .secondary)
-                                        .cornerRadius(8)
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(platform.brandColor)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .liquidGlassCapsule(interactive: true, tint: platform.brandColor)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
                             .padding(.horizontal, 16)
@@ -197,12 +284,25 @@ struct HomeView: View {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 14) {
                                     ForEach(playlists) { playlist in
-                                        NavigationLink {
-                                            PlaylistDetailView(playlist: playlist)
-                                        } label: {
-                                            PlaylistCardView(playlist: playlist)
+                                        if playlist.tracks.isEmpty, let webURL = platform.officialHomeURL {
+                                            Button {
+                                                activeWebRequest = WebPlayerRequest(
+                                                    platform: platform,
+                                                    initialURL: webURL,
+                                                    title: playlist.title
+                                                )
+                                            } label: {
+                                                PlaylistCardView(playlist: playlist)
+                                            }
+                                            .buttonStyle(.plain)
+                                        } else {
+                                            NavigationLink {
+                                                PlaylistDetailView(playlist: playlist)
+                                            } label: {
+                                                PlaylistCardView(playlist: playlist)
+                                            }
+                                            .buttonStyle(.plain)
                                         }
-                                        .buttonStyle(.plain)
                                     }
                                 }
                                 .padding(.horizontal, 16)
@@ -247,44 +347,44 @@ struct PlaylistCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 14)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
-                                playlist.platform.brandColor.opacity(0.85),
+                                playlist.platform.brandColor.opacity(0.90),
                                 playlist.platform.brandColor.opacity(0.45)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
-                    .frame(width: 146, height: 146)
+                    .frame(width: 150, height: 150)
                     .overlay {
                         if let coverURL = playlist.coverURL {
                             AsyncImage(url: coverURL) { image in
                                 image.resizable().scaledToFill()
                             } placeholder: {
                                 Image(systemName: playlist.platform.iconName)
-                                    .font(.system(size: 36))
-                                    .foregroundColor(.white.opacity(0.85))
+                                    .font(.system(size: 38))
+                                    .foregroundColor(.white.opacity(0.88))
                             }
-                            .frame(width: 146, height: 146)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .frame(width: 150, height: 150)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         } else {
                             Image(systemName: playlist.platform.iconName)
-                                .font(.system(size: 38))
-                                .foregroundColor(.white.opacity(0.9))
+                                .font(.system(size: 40))
+                                .foregroundColor(.white.opacity(0.92))
                         }
                     }
+                    .shadow(color: playlist.platform.brandColor.opacity(0.24), radius: 10, y: 6)
 
                 Text(playlist.platform.displayName)
                     .font(.caption2)
                     .fontWeight(.semibold)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.black.opacity(0.45))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
                     .foregroundColor(.white)
-                    .cornerRadius(8)
+                    .liquidGlassCapsule(interactive: false)
                     .padding(8)
             }
 
@@ -298,7 +398,7 @@ struct PlaylistCardView: View {
                 .foregroundColor(.secondary)
                 .lineLimit(1)
         }
-        .frame(width: 146)
+        .frame(width: 150)
     }
 }
 
@@ -308,7 +408,7 @@ struct TrackRowView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(track.platform.brandColor.opacity(0.16))
                 .frame(width: 44, height: 44)
                 .overlay {
@@ -343,6 +443,5 @@ struct TrackRowView: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
-        .padding(.vertical, 4)
     }
 }

@@ -8,8 +8,7 @@ struct MiniPlayerBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            // Artwork / Platform Icon
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill((playerManager.currentTrack?.platform.brandColor ?? Color.accentColor).gradient)
                 .frame(width: 40, height: 40)
                 .overlay {
@@ -17,7 +16,6 @@ struct MiniPlayerBar: View {
                         .foregroundColor(.white)
                 }
 
-            // Track Info
             VStack(alignment: .leading, spacing: 2) {
                 Text(playerManager.currentTrack?.title ?? "暂未播放歌曲")
                     .font(.subheadline)
@@ -30,14 +28,13 @@ struct MiniPlayerBar: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            // Play / Pause & Next controls
             Button {
                 playerManager.togglePlayPause()
             } label: {
                 Image(systemName: playerManager.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3)
                     .foregroundColor(.primary)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
             }
             .buttonStyle(.plain)
 
@@ -47,16 +44,13 @@ struct MiniPlayerBar: View {
                 Image(systemName: "forward.fill")
                     .font(.body)
                     .foregroundColor(.primary)
-                    .frame(width: 32, height: 36)
+                    .frame(width: 30, height: 34)
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(.regularMaterial)
-        .overlay(alignment: .top) {
-            Divider()
-        }
+        .liquidGlassRoundedRect(cornerRadius: 20, interactive: true)
         .contentShape(Rectangle())
         .onTapGesture {
             onTap()
@@ -65,7 +59,7 @@ struct MiniPlayerBar: View {
 
     private var subtitleText: String {
         guard let track = playerManager.currentTrack else {
-            return "在首页选择歌单或搜索歌曲开始播放"
+            return "在首页选择歌单、搜索或进入官方网页版听歌"
         }
         return "\(track.artist) · \(track.platform.displayName)"
     }

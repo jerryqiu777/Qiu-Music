@@ -7,9 +7,9 @@ final class AccountStore: ObservableObject {
     @Published var favorites: [Track] = []
     @Published var recentlyPlayed: [Track] = []
 
-    private let accountsKey = "unimusic_accounts_v1"
-    private let favoritesKey = "unimusic_favorites_v1"
-    private let recentKey = "unimusic_recent_v1"
+    private let accountsKey = "unimusic_accounts_v2"
+    private let favoritesKey = "unimusic_favorites_v2"
+    private let recentKey = "unimusic_recent_v2"
 
     init() {
         loadAll()

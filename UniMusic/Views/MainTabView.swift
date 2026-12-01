@@ -15,51 +15,64 @@ enum MainTab: String, CaseIterable {
 struct MainTabView: View {
     @State private var selectedTab: MainTab = .home
     @State private var showNowPlaying = false
+    @Namespace private var tabNamespace
 
     @EnvironmentObject private var playerManager: AudioPlayerManager
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Content area
-            Group {
-                switch selectedTab {
-                case .home:
-                    HomeView()
-                case .profile:
-                    ProfileView()
-                }
+        Group {
+            switch selectedTab {
+            case .home:
+                HomeView()
+            case .profile:
+                ProfileView()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 10) {
+                // Floating Liquid Glass Mini Music Player above the bottom tab bar
+                MiniPlayerBar(onTap: {
+                    showNowPlaying = true
+                })
+                .padding(.horizontal, 14)
 
-            // Persistent Mini Music Player directly above the bottom tab bar
-            MiniPlayerBar(onTap: {
-                showNowPlaying = true
-            })
-
-            // Bottom Tab Bar: strictly "首页" and "我的"
-            HStack(spacing: 0) {
-                ForEach(MainTab.allCases, id: \.self) { tab in
-                    Button {
-                        selectedTab = tab
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: tab.iconName)
-                                .font(.system(size: 20, weight: .semibold))
-                            Text(tab.rawValue)
-                                .font(.caption2)
-                                .fontWeight(selectedTab == tab ? .semibold : .regular)
+                // Floating Liquid Glass Bottom Tab Bar: strictly "首页" and "我的"
+                HStack(spacing: 6) {
+                    ForEach(MainTab.allCases, id: \.self) { tab in
+                        let isSelected = selectedTab == tab
+                        Button {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
+                                selectedTab = tab
+                            }
+                        } label: {
+                            HStack(spacing: 7) {
+                                Image(systemName: tab.iconName)
+                                    .font(.system(size: 16, weight: .semibold))
+                                Text(tab.rawValue)
+                                    .font(.subheadline)
+                                    .fontWeight(isSelected ? .semibold : .medium)
+                            }
+                            .foregroundColor(isSelected ? .accentColor : .primary.opacity(0.75))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background {
+                                if isSelected {
+                                    Capsule()
+                                        .fill(Color.accentColor.opacity(0.16))
+                                        .matchedGeometryEffect(id: "activeTabPill", in: tabNamespace)
+                                }
+                            }
                         }
-                        .foregroundColor(selectedTab == tab ? .accentColor : .secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
+                .padding(5)
+                .liquidGlassCapsule(interactive: true)
+                .padding(.horizontal, 28)
             }
-            .background(.ultraThinMaterial)
-            .overlay(alignment: .top) {
-                Divider()
-            }
+            .padding(.top, 6)
+            .padding(.bottom, 6)
         }
         .sheet(isPresented: $showNowPlaying) {
             NowPlayingSheet()

@@ -87,23 +87,17 @@ final class MusicAggregatorService: ObservableObject {
                 let acc = accounts.account(for: .spotify)
                 if let live = await PlatformAdapters.searchSpotify(query: keyword, account: acc) {
                     collected.append(contentsOf: live)
-                } else {
-                    collected.append(contentsOf: Self.sampleSearchMatches(keyword: keyword, platform: .spotify))
                 }
 
             case .appleMusic:
                 if let live = await PlatformAdapters.searchAppleMusic(query: keyword) {
                     collected.append(contentsOf: live)
-                } else {
-                    collected.append(contentsOf: Self.sampleSearchMatches(keyword: keyword, platform: .appleMusic))
                 }
 
             case .netease, .qq, .kugou:
                 let acc = accounts.account(for: platform)
                 if let live = await PlatformAdapters.searchCustomAPI(query: keyword, platform: platform, account: acc) {
                     collected.append(contentsOf: live)
-                } else {
-                    collected.append(contentsOf: Self.sampleSearchMatches(keyword: keyword, platform: platform))
                 }
             }
         }
@@ -111,73 +105,57 @@ final class MusicAggregatorService: ObservableObject {
         searchResults = collected
     }
 
-    // MARK: - Built-in Demo Placeholders (before user connects live accounts/APIs)
     private static func samplePlaylists(for platform: MusicPlatform) -> [Playlist] {
         switch platform {
         case .netease:
             return [
                 Playlist(
                     id: "demo_ne_1",
-                    title: "每日私人雷达",
-                    subtitle: "连接网易云接口后同步你的日推",
+                    title: "网易云 · 每日推荐",
+                    subtitle: "点击进入网易云官方网页版登录收听",
                     platform: .netease,
-                    tracks: [
-                        Track(title: "夜曲（示例）", artist: "华语流行", album: "网易云示例", duration: 226, platform: .netease),
-                        Track(title: "晴天（示例）", artist: "华语流行", album: "网易云示例", duration: 269, platform: .netease)
-                    ]
+                    tracks: []
                 ),
                 Playlist(
                     id: "demo_ne_2",
-                    title: "深夜写代码 Lo-Fi",
-                    subtitle: "网易云 · 轻音乐精选",
+                    title: "网易云 · 华语精选",
+                    subtitle: "支持在 App 内登录正版账号",
                     platform: .netease,
-                    tracks: [
-                        Track(title: "Midnight Rain（示例）", artist: "Lo-Fi Beats", album: "Focus", duration: 192, platform: .netease)
-                    ]
+                    tracks: []
                 )
             ]
         case .qq:
             return [
                 Playlist(
                     id: "demo_qq_1",
-                    title: "QQ音乐 · 热门流行榜",
-                    subtitle: "连接 QQ 音乐接口后同步歌单",
+                    title: "QQ音乐 · 流行热歌",
+                    subtitle: "点击进入 QQ 音乐官方网页版登录收听",
                     platform: .qq,
-                    tracks: [
-                        Track(title: "稻香（示例）", artist: "华语经典", album: "QQ音乐示例", duration: 223, platform: .qq),
-                        Track(title: "七里香（示例）", artist: "华语经典", album: "QQ音乐示例", duration: 299, platform: .qq)
-                    ]
+                    tracks: []
                 ),
                 Playlist(
                     id: "demo_qq_2",
-                    title: "通勤节奏电台",
-                    subtitle: "QQ音乐 · 每日推荐",
+                    title: "QQ音乐 · 推荐歌单",
+                    subtitle: "支持在 App 内登录正版账号",
                     platform: .qq,
-                    tracks: [
-                        Track(title: "City Lights（示例）", artist: "Synth Pop", album: "Commute", duration: 210, platform: .qq)
-                    ]
+                    tracks: []
                 )
             ]
         case .kugou:
             return [
                 Playlist(
                     id: "demo_kg_1",
-                    title: "酷狗 TOP500 精选",
-                    subtitle: "连接酷狗接口后同步榜单",
+                    title: "酷狗 TOP500",
+                    subtitle: "点击进入酷狗官方网页版登录收听",
                     platform: .kugou,
-                    tracks: [
-                        Track(title: "蓝莲花（示例）", artist: "经典摇滚", album: "酷狗示例", duration: 271, platform: .kugou),
-                        Track(title: "曾经的你（示例）", artist: "经典摇滚", album: "酷狗示例", duration: 261, platform: .kugou)
-                    ]
+                    tracks: []
                 ),
                 Playlist(
                     id: "demo_kg_2",
-                    title: "车载 DJ 律动",
-                    subtitle: "酷狗 · 动感节拍",
+                    title: "酷狗 · 精选歌单",
+                    subtitle: "支持在 App 内登录正版账号",
                     platform: .kugou,
-                    tracks: [
-                        Track(title: "Highway Drive（示例）", artist: "Electro Mix", album: "Drive", duration: 205, platform: .kugou)
-                    ]
+                    tracks: []
                 )
             ]
         case .appleMusic:
@@ -185,20 +163,16 @@ final class MusicAggregatorService: ObservableObject {
                 Playlist(
                     id: "demo_am_1",
                     title: "Apple Music · 今日热播",
-                    subtitle: "在「我的」授权 Apple Music 同步",
+                    subtitle: "前往「我的」授权或打开网页版",
                     platform: .appleMusic,
-                    tracks: [
-                        Track(title: "Spatial Pop Mix（示例）", artist: "Apple Music 精选", album: "Today's Hits", duration: 215, platform: .appleMusic)
-                    ]
+                    tracks: []
                 ),
                 Playlist(
                     id: "demo_am_2",
-                    title: "纯净专注纯音乐",
-                    subtitle: "Apple Music · 空间音频",
+                    title: "Apple Music · 纯净专注",
+                    subtitle: "官方曲库推荐",
                     platform: .appleMusic,
-                    tracks: [
-                        Track(title: "Nordic Piano（示例）", artist: "Classical Focus", album: "Pure Focus", duration: 184, platform: .appleMusic)
-                    ]
+                    tracks: []
                 )
             ]
         case .spotify:
@@ -206,45 +180,20 @@ final class MusicAggregatorService: ObservableObject {
                 Playlist(
                     id: "demo_sp_1",
                     title: "Discover Weekly",
-                    subtitle: "在「我的」登录 Spotify 同步推荐",
+                    subtitle: "在「我的」一键授权 Spotify 同步",
                     platform: .spotify,
-                    tracks: [
-                        Track(title: "Indie Sunset（示例）", artist: "Spotify Radar", album: "Discover", duration: 204, platform: .spotify)
-                    ]
+                    tracks: []
                 ),
                 Playlist(
                     id: "demo_sp_2",
                     title: "Global Top 50",
                     subtitle: "Spotify · 全球热榜",
                     platform: .spotify,
-                    tracks: [
-                        Track(title: "Neon Pulse（示例）", artist: "Global Charts", album: "Top 50", duration: 198, platform: .spotify)
-                    ]
+                    tracks: []
                 )
             ]
         case .local:
             return []
         }
-    }
-
-    private static func sampleSearchMatches(keyword: String, platform: MusicPlatform) -> [Track] {
-        let allDemoTracks = samplePlaylists(for: platform).flatMap(\.tracks)
-        let filtered = allDemoTracks.filter {
-            $0.title.localizedCaseInsensitiveContains(keyword) ||
-            $0.artist.localizedCaseInsensitiveContains(keyword)
-        }
-        if !filtered.isEmpty {
-            return filtered
-        }
-        return [
-            Track(
-                id: "demo_search_\(platform.rawValue)_\(keyword)",
-                title: "\(keyword)（\(platform.displayName)未配置接口）",
-                artist: "前往「我的」绑定 \(platform.fullName) 获取真实音源",
-                album: platform.fullName,
-                duration: 0,
-                platform: platform
-            )
-        ]
     }
 }

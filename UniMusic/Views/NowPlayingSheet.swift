@@ -7,24 +7,23 @@ struct NowPlayingSheet: View {
 
     @State private var isDraggingSlider = false
     @State private var sliderValue: TimeInterval = 0
+    @State private var webRequest: WebPlayerRequest?
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
+            VStack(spacing: 22) {
                 Spacer(minLength: 8)
 
-                // Large Cover
-                RoundedRectangle(cornerRadius: 24)
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .fill((playerManager.currentTrack?.platform.brandColor ?? .accentColor).gradient)
-                    .frame(width: 260, height: 260)
-                    .shadow(color: .black.opacity(0.18), radius: 18, y: 10)
+                    .frame(width: 256, height: 256)
+                    .shadow(color: (playerManager.currentTrack?.platform.brandColor ?? .accentColor).opacity(0.35), radius: 22, y: 12)
                     .overlay {
                         Image(systemName: playerManager.currentTrack?.platform.iconName ?? "music.note")
                             .font(.system(size: 76))
                             .foregroundColor(.white.opacity(0.92))
                     }
 
-                // Title & Favorite
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(playerManager.currentTrack?.title ?? "暂未播放")
@@ -44,21 +43,42 @@ struct NowPlayingSheet: View {
                             Image(systemName: accountStore.isFavorite(track) ? "heart.fill" : "heart")
                                 .font(.title2)
                                 .foregroundColor(accountStore.isFavorite(track) ? .red : .secondary)
+                                .padding(10)
+                                .liquidGlassCapsule(interactive: true)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
                 .padding(.horizontal, 24)
 
-                // Optional notice when track has no live stream URL
                 if let notice = playerManager.statusNotice {
-                    Text(notice)
-                        .font(.caption)
-                        .foregroundColor(.orange)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
+                    VStack(spacing: 8) {
+                        Text(notice)
+                            .font(.caption)
+                            .foregroundColor(.orange)
+                            .multilineTextAlignment(.center)
+                        if let track = playerManager.currentTrack,
+                           let webURL = track.platform.officialSearchURL(query: track.title) {
+                            Button {
+                                webRequest = WebPlayerRequest(
+                                    platform: track.platform,
+                                    initialURL: webURL,
+                                    title: track.title
+                                )
+                            } label: {
+                                Label("在 \(track.platform.displayName) 官方网页版播放", systemImage: "safari.fill")
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .liquidGlassCapsule(interactive: true, tint: track.platform.brandColor)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 24)
                 }
 
-                // Progress Slider
                 VStack(spacing: 6) {
                     Slider(
                         value: Binding(
@@ -83,8 +103,7 @@ struct NowPlayingSheet: View {
                 }
                 .padding(.horizontal, 24)
 
-                // Transport Controls
-                HStack(spacing: 34) {
+                HStack(spacing: 28) {
                     Button {
                         playerManager.cyclePlaybackMode()
                     } label: {
@@ -97,25 +116,35 @@ struct NowPlayingSheet: View {
                         playerManager.playPrevious(accountStore: accountStore)
                     } label: {
                         Image(systemName: "backward.fill")
-                            .font(.title)
+                            .font(.title2)
                             .foregroundColor(.primary)
+                            .padding(12)
+                            .liquidGlassCapsule(interactive: true)
                     }
+                    .buttonStyle(.plain)
 
                     Button {
                         playerManager.togglePlayPause()
                     } label: {
-                        Image(systemName: playerManager.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                            .font(.system(size: 64))
-                            .foregroundColor(.accentColor)
+                        Image(systemName: playerManager.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.title)
+                            .foregroundColor(.white)
+                            .frame(width: 64, height: 64)
+                            .background(Circle().fill(Color.accentColor.gradient))
+                            .shadow(color: Color.accentColor.opacity(0.35), radius: 12, y: 6)
                     }
+                    .buttonStyle(.plain)
 
                     Button {
                         playerManager.playNext(accountStore: accountStore)
                     } label: {
                         Image(systemName: "forward.fill")
-                            .font(.title)
+                            .font(.title2)
                             .foregroundColor(.primary)
+                            .padding(12)
+                            .liquidGlassCapsule(interactive: true)
                     }
+                    .buttonStyle(.plain)
 
                     Text(playerManager.playbackMode.rawValue)
                         .font(.caption2)
@@ -131,6 +160,9 @@ struct NowPlayingSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("收起") { dismiss() }
                 }
+            }
+            .sheet(item: $webRequest) { req in
+                PlatformWebPlayerSheet(request: req)
             }
         }
     }

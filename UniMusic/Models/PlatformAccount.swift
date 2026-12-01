@@ -6,6 +6,8 @@ struct PlatformAccount: Codable, Hashable {
     var username: String = ""
     var apiBaseURL: String = ""
     var authToken: String = ""
+    var refreshToken: String = ""
     var clientID: String = ""
+    var webSessionLoggedIn: Bool = false
     var lastUpdated: Date? = nil
 }

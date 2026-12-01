@@ -5,12 +5,13 @@ struct PlaylistDetailView: View {
 
     @EnvironmentObject private var playerManager: AudioPlayerManager
     @EnvironmentObject private var accountStore: AccountStore
+    @State private var webRequest: WebPlayerRequest?
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: 16) {
-                    RoundedRectangle(cornerRadius: 14)
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(playlist.platform.brandColor.gradient)
                         .frame(width: 92, height: 92)
                         .overlay {
@@ -52,12 +53,26 @@ struct PlaylistDetailView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(playlist.platform.brandColor)
+                } else if let webURL = playlist.platform.officialHomeURL {
+                    Button {
+                        webRequest = WebPlayerRequest(
+                            platform: playlist.platform,
+                            initialURL: webURL,
+                            title: playlist.title
+                        )
+                    } label: {
+                        Label("在 \(playlist.platform.fullName) 官方网页中打开", systemImage: "safari.fill")
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(playlist.platform.brandColor)
                 }
             }
 
             Section("歌曲列表") {
                 if playlist.tracks.isEmpty {
-                    Text("暂无歌曲。如为本地歌单，请前往「我的」导入音频；如为在线平台，请先绑定账号与接口。")
+                    Text("如为本地歌单，请前往「我的」导入音频；如为在线平台，可点上方按钮在官方网页版中登录收听。")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 } else {
@@ -78,5 +93,8 @@ struct PlaylistDetailView: View {
         }
         .navigationTitle(playlist.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $webRequest) { req in
+            PlatformWebPlayerSheet(request: req)
+        }
     }
 }

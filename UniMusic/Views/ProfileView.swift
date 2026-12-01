@@ -13,7 +13,6 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             List {
-                // Platform Accounts Section
                 Section {
                     ForEach(MusicPlatform.allCases) { platform in
                         if platform == .local {
@@ -25,7 +24,7 @@ struct ProfileView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(platform.fullName)
                                             .foregroundColor(.primary)
-                                        Text("已导入 \(localMusicManager.tracks.count) 首本地音频（支持 MP3/M4A/FLAC/WAV）")
+                                        Text("已导入 \(localMusicManager.tracks.count) 首本地音频（MP3/M4A/FLAC/WAV）")
                                             .font(.caption)
                                             .foregroundColor(.secondary)
                                     }
@@ -46,9 +45,7 @@ struct ProfileView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(platform.fullName)
                                             .foregroundColor(.primary)
-                                        Text(acc.isConnected
-                                             ? (acc.username.isEmpty ? "已登录" : "已登录：\(acc.username)")
-                                             : "未登录 · 点击绑定账号或接口")
+                                        Text(statusText(for: platform, account: acc))
                                             .font(.caption)
                                             .foregroundColor(acc.isConnected ? .green : .secondary)
                                     }
@@ -63,10 +60,9 @@ struct ProfileView: View {
                 } header: {
                     Text("音乐平台账号")
                 } footer: {
-                    Text("本地音频可直接导入并后台播放；Apple Music 与 Spotify 使用官方授权；网易云 / QQ音乐 / 酷狗支持接入你自己的 API 服务与账号凭证。")
+                    Text("网易云 / QQ音乐 / 酷狗支持在软件内直接打开官方网页版登录并保存登录态；Spotify 支持一键 OAuth 授权登录；本地音频可直接导入后台播放。")
                 }
 
-                // Local Library Quick Access
                 if !localMusicManager.tracks.isEmpty {
                     Section("本地曲库（\(localMusicManager.tracks.count)）") {
                         ForEach(localMusicManager.tracks) { track in
@@ -89,7 +85,6 @@ struct ProfileView: View {
                     }
                 }
 
-                // Unified Cross-Platform Favorites
                 Section("我的收藏（\(accountStore.favorites.count)）") {
                     if accountStore.favorites.isEmpty {
                         Text("播放歌曲时点击红心即可收藏到这里")
@@ -111,7 +106,6 @@ struct ProfileView: View {
                     }
                 }
 
-                // Recently Played
                 if !accountStore.recentlyPlayed.isEmpty {
                     Section("最近播放") {
                         ForEach(accountStore.recentlyPlayed.prefix(10)) { track in
@@ -151,8 +145,18 @@ struct ProfileView: View {
         }
     }
 
+    private func statusText(for platform: MusicPlatform, account: PlatformAccount) -> String {
+        if account.isConnected {
+            return account.username.isEmpty ? "已登录" : "已登录：\(account.username)"
+        }
+        if platform.supportsEmbeddedWebPlayer {
+            return "未登录 · 点击打开官方网页版登录"
+        }
+        return "未登录 · 点击授权账号"
+    }
+
     private func platformBadge(_ platform: MusicPlatform) -> some View {
-        RoundedRectangle(cornerRadius: 10)
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
             .fill(platform.brandColor.opacity(0.15))
             .frame(width: 38, height: 38)
             .overlay {

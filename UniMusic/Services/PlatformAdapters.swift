@@ -1,7 +1,6 @@
 import Foundation
 import MusicKit
 
-// MARK: - Unified JSON response format for user-configured self-hosted API adapters
 struct CustomAPIPlaylistDTO: Decodable {
     let id: String?
     let title: String
@@ -28,11 +27,8 @@ struct CustomAPISearchEnvelope: Decodable {
     let tracks: [CustomAPITrackDTO]
 }
 
-// MARK: - Spotify Web API DTOs
 struct SpotifySearchResponse: Decodable {
-    struct TracksContainer: Decodable {
-        let items: [SpotifyTrackItem]
-    }
+    struct TracksContainer: Decodable { let items: [SpotifyTrackItem] }
     let tracks: TracksContainer
 }
 
@@ -52,9 +48,7 @@ struct SpotifyTrackItem: Decodable {
 }
 
 struct SpotifyFeaturedResponse: Decodable {
-    struct PlaylistsContainer: Decodable {
-        let items: [SpotifyPlaylistItem]
-    }
+    struct PlaylistsContainer: Decodable { let items: [SpotifyPlaylistItem] }
     struct SpotifyPlaylistItem: Decodable {
         struct ImageObj: Decodable { let url: String }
         let id: String
@@ -65,12 +59,7 @@ struct SpotifyFeaturedResponse: Decodable {
     let playlists: PlaylistsContainer
 }
 
-// MARK: - Adapter Helpers
 enum PlatformAdapters {
-    // 1. Custom HTTP Adapter (网易云 / QQ音乐 / 酷狗 via user's own API server)
-    // Expected endpoints:
-    //   GET {baseURL}/recommendations?platform={netease|qq|kugou}
-    //   GET {baseURL}/search?platform={netease|qq|kugou}&q={keyword}
     static func fetchCustomRecommendations(
         platform: MusicPlatform,
         account: PlatformAccount
@@ -170,7 +159,6 @@ enum PlatformAdapters {
         }
     }
 
-    // 2. Spotify Web API (Official API with user's OAuth Access Token)
     static func fetchSpotifyRecommendations(account: PlatformAccount) async -> [Playlist]? {
         guard account.isConnected, !account.authToken.isEmpty,
               let url = URL(string: "https://api.spotify.com/v1/browse/featured-playlists?limit=8") else {
@@ -236,7 +224,6 @@ enum PlatformAdapters {
         }
     }
 
-    // 3. Apple Music (Official MusicKit Catalog Search when authorized)
     static func searchAppleMusic(query: String) async -> [Track]? {
         guard MusicAuthorization.currentStatus == .authorized else { return nil }
         do {

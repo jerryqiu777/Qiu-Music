@@ -61,7 +61,7 @@ final class AudioPlayerManager: ObservableObject {
             isPlaying = false
             currentTime = 0
             duration = track.duration
-            statusNotice = "当前为示例或未授权曲目，请先在「我的」中配置 \(track.platform.fullName) 账号/接口，或播放本地曲库歌曲。"
+            statusNotice = "该曲目暂无直接音频流，可点击下方按钮在 \(track.platform.fullName) 官方网页版中播放，或导入本地音频。"
             updateNowPlayingInfo()
             return
         }
@@ -72,7 +72,7 @@ final class AudioPlayerManager: ObservableObject {
     func togglePlayPause() {
         guard let player = player else {
             if let track = currentTrack, track.streamURL == nil {
-                statusNotice = "请先在「我的」配置 \(track.platform.fullName) 接口或导入本地音频文件。"
+                statusNotice = "请在 \(track.platform.fullName) 官方网页版播放，或在「我的」导入本地音频。"
             }
             return
         }
@@ -202,39 +202,29 @@ final class AudioPlayerManager: ObservableObject {
         let center = MPRemoteCommandCenter.shared()
         center.playCommand.addTarget { [weak self] _ in
             Task { @MainActor in
-                if self?.isPlaying == false {
-                    self?.togglePlayPause()
-                }
+                if self?.isPlaying == false { self?.togglePlayPause() }
             }
             return .success
         }
         center.pauseCommand.addTarget { [weak self] _ in
             Task { @MainActor in
-                if self?.isPlaying == true {
-                    self?.togglePlayPause()
-                }
+                if self?.isPlaying == true { self?.togglePlayPause() }
             }
             return .success
         }
         center.nextTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor in
-                self?.playNext()
-            }
+            Task { @MainActor in self?.playNext() }
             return .success
         }
         center.previousTrackCommand.addTarget { [weak self] _ in
-            Task { @MainActor in
-                self?.playPrevious()
-            }
+            Task { @MainActor in self?.playPrevious() }
             return .success
         }
         center.changePlaybackPositionCommand.addTarget { [weak self] event in
             guard let posEvent = event as? MPChangePlaybackPositionCommandEvent else {
                 return .commandFailed
             }
-            Task { @MainActor in
-                self?.seek(to: posEvent.positionTime)
-            }
+            Task { @MainActor in self?.seek(to: posEvent.positionTime) }
             return .success
         }
     }
