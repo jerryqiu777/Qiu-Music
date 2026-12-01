@@ -66,11 +66,11 @@ enum MusicPlatform: String, CaseIterable, Identifiable, Codable, Hashable {
     var officialHomeURL: URL? {
         switch self {
         case .netease:
-            return URL(string: "https://music.163.com/m/")
+            return URL(string: "https://music.163.com/")
         case .qq:
             return URL(string: "https://y.qq.com/")
         case .kugou:
-            return URL(string: "https://m.kugou.com/")
+            return URL(string: "https://www.kugou.com/")
         case .spotify:
             return URL(string: "https://open.spotify.com/")
         case .appleMusic:
@@ -84,11 +84,11 @@ enum MusicPlatform: String, CaseIterable, Identifiable, Codable, Hashable {
         let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
         switch self {
         case .netease:
-            return URL(string: "https://music.163.com/m/#/search?s=\(encoded)")
+            return URL(string: "https://music.163.com/#/search?s=\(encoded)")
         case .qq:
             return URL(string: "https://y.qq.com/n/ryqq/search?w=\(encoded)")
         case .kugou:
-            return URL(string: "https://m.kugou.com/search/index?keyword=\(encoded)")
+            return URL(string: "https://www.kugou.com/search/index?keyword=\(encoded)")
         case .spotify:
             return URL(string: "https://open.spotify.com/search/\(encoded)")
         case .appleMusic:
